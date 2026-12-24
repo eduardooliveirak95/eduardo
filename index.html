@@ -18,11 +18,19 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <script>
-    // Apply a saved theme before first paint to avoid a flash.
+    // Apply the saved theme and the language before first paint to avoid a flash.
     try {
       var saved = localStorage.getItem("theme");
       if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
     } catch (e) {}
+
+    // Language: ?lang=en or ?lang=pt in the link, then the choice saved in this browser, then the browser's language.
+    (function () {
+      var lang = (/[?&]lang=(en|pt)(&|$)/.exec(location.search) || [])[1];
+      if (!lang) { try { lang = localStorage.getItem("lang"); } catch (e) {} }
+      if (lang !== "en" && lang !== "pt") lang = /^pt\b/i.test(navigator.language || "") ? "pt" : "en";
+      document.documentElement.lang = lang;
+    })();
   </script>
 
   <style>
@@ -228,6 +236,38 @@
     .btn.icon-only { width: 38px; padding: 0; justify-content: center; }
     .icon-moon { display: var(--icon-moon); }
     .icon-sun { display: var(--icon-sun); }
+
+    /* ---------- Language: the page holds EN and PT side by side; only the one in <html lang> shows ---------- */
+
+    :root[lang="en"] [lang="pt"],
+    :root[lang="pt"] [lang="en"] { display: none !important; }
+
+    .lang-switch {
+      display: inline-flex;
+      gap: 2px;
+      height: 38px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    .lang-switch button {
+      min-width: 32px;
+      padding: 0 7px;
+      border: 0;
+      border-radius: 7px;
+      background: none;
+      color: var(--muted);
+      font: inherit;
+      font-size: .78rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      cursor: pointer;
+      transition: background-color .15s, color .15s;
+    }
+    .lang-switch button:hover { color: var(--text); }
+    .lang-switch button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 
     /* ---------- Sections ---------- */
 
@@ -436,7 +476,7 @@
     }
 
     .company { margin: 2px 0 0; font-weight: 600; color: var(--accent); }
-    .company span { color: var(--muted); font-weight: 500; }
+    .company .sub { color: var(--muted); font-weight: 500; }
 
     .dates {
       font-size: .85rem;
@@ -454,7 +494,7 @@
       border-left: 2px solid var(--border);
     }
     .project h4 { margin: 0; font-size: .95rem; font-weight: 700; }
-    .project h4 span { font-weight: 500; color: var(--muted); }
+    .project h4 .sub { font-weight: 500; color: var(--muted); }
     .project ul.points { margin-top: 6px; }
 
     .stack { margin-top: 14px; }
@@ -504,7 +544,7 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .cert, .btn { transition: none; }
+      .cert, .btn, .lang-switch button { transition: none; }
       .cert:hover { transform: none; }
     }
 
@@ -598,6 +638,7 @@
       }
       .block > h2[data-print] { font-size: 0; }
       .block > h2[data-print]::after { content: attr(data-print); font-size: 11pt; }
+      :root[lang="pt"] .block > h2[data-print-pt]::after { content: attr(data-print-pt); }
       .content > p { margin: 0; color: #000; text-align: justify; }
       .content > p + p { margin-top: 3pt; }
       h3, h4, .cert h3, .skill-group h3, .project h4 { font-size: 10pt; line-height: inherit; }
@@ -669,13 +710,13 @@
         break-after: avoid;
       }
       .company { margin: 0; font-style: italic; font-weight: 400; color: #000; }
-      .company span { color: inherit; }
+      .company .sub { color: inherit; }
       .dates { font-size: 10pt; font-weight: 700; color: #000; white-space: nowrap; }
       ul.points { margin: 2pt 0 0; padding-left: 14pt; list-style: disc; color: #000; }
       ul.points li { margin: 0 0 1pt; padding: 0; break-inside: avoid; }
       ul.points li::marker { color: #000; }
       .project { margin-top: 3pt; padding: 0; border: 0; }
-      .project h4 span { font-weight: 400; font-style: italic; color: #000; }
+      .project h4 .sub { font-weight: 400; font-style: italic; color: #000; }
       .project ul.points { margin-top: 1pt; }
       .stack { margin: 2pt 0 0; }
       .stack .label { display: inline; margin: 0; font-size: inherit; letter-spacing: 0; text-transform: none; color: #000; }
@@ -689,7 +730,7 @@
 </head>
 
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main"><span lang="en">Skip to content</span><span lang="pt">Saltar para o conteúdo</span></a>
 
   <div class="page">
     <main class="sheet" id="main">
@@ -699,8 +740,8 @@
 
         <div class="hero-text">
           <h1>Eduardo Oliveira</h1>
-          <p class="headline">Telecommunications Engineer</p>
-          <p class="tagline">TV &amp; HFC networks · Video delivery · Cloud &amp; AI</p>
+          <p class="headline"><span lang="en">Telecommunications Engineer</span><span lang="pt">Engenheiro de Telecomunicações</span></p>
+          <p class="tagline"><span lang="en">TV &amp; HFC networks · Video delivery · Cloud &amp; AI</span><span lang="pt">Redes de TV e HFC · Distribuição de vídeo · Cloud e IA</span></p>
 
           <ul class="contact">
             <li>
@@ -733,10 +774,14 @@
         </div>
 
         <div class="actions">
-          <a class="btn" href="CV_Eduardo_Oliveira.pdf" download="CV_Eduardo_Oliveira.pdf" title="Download this CV as a PDF">
+          <a class="btn" id="pdf-btn" href="CV_Eduardo_Oliveira.pdf" download="CV_Eduardo_Oliveira.pdf" title="Download this CV as a PDF">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
             PDF
           </a>
+          <div class="lang-switch" role="group" aria-label="Language / Idioma">
+            <button type="button" data-set-lang="en" aria-pressed="true" title="English">EN</button>
+            <button type="button" data-set-lang="pt" aria-pressed="false" title="Português">PT</button>
+          </div>
           <button class="btn icon-only" type="button" id="theme-btn" aria-label="Toggle dark mode" title="Toggle dark mode">
             <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
             <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -744,49 +789,59 @@
         </div>
       </header>
 
+      <!-- Each text is written in both languages, side by side: <span lang="en"> and <span lang="pt">. Change both. -->
+
       <section class="block" aria-labelledby="profile-title">
-        <h2 id="profile-title" data-print="Professional summary">Profile</h2>
+        <h2 id="profile-title" data-print="Professional summary" data-print-pt="Resumo profissional"><span lang="en">Profile</span><span lang="pt">Perfil</span></h2>
         <div class="content">
           <p>
-            Telecommunications Engineer with <span data-years>5+</span> years of experience across mobile and fixed networks.
+            <span lang="en">Telecommunications Engineer with <span data-years>5+</span> years of experience across mobile and fixed networks.
             I started in radio network planning and optimization, working on Nokia projects for mobile operators in Portugal
             and Denmark, and today I work on Nowo's TV and HFC platform: integrating channels, validating set-top box software,
-            running the video CDN and operating a Remote PHY access network in a multi-vendor, Linux-based environment.
+            running the video CDN and operating a Remote PHY access network in a multi-vendor, Linux-based environment.</span>
+            <span lang="pt">Engenheiro de Telecomunicações com <span data-years>5+</span> anos de experiência em redes móveis e fixas.
+            Comecei no planeamento e otimização de redes rádio, em projetos da Nokia para operadores móveis em Portugal e na
+            Dinamarca, e hoje trabalho na plataforma de TV e HFC da Nowo: integro canais, valido o software das set-top boxes,
+            opero a CDN de vídeo e uma rede de acesso Remote PHY, num ambiente multi-fornecedor baseado em Linux.</span>
           </p>
           <p>
-            I hold AWS (Cloud Practitioner, AI Practitioner) and Microsoft Azure (Administrator Associate, Fundamentals)
+            <span lang="en">I hold AWS (Cloud Practitioner, AI Practitioner) and Microsoft Azure (Administrator Associate, Fundamentals)
             certifications and I'm currently preparing for the AWS Solutions Architect – Associate. I put this into practice in
             <a href="https://github.com/eduardooliveirak95/ledger-aws" target="_blank" rel="noopener">Ledger</a>, a serverless
             personal finance app I built on AWS (Cognito, API Gateway, Lambda, DynamoDB) with Terraform and GitHub Actions CI/CD.
-            My focus is on combining
-            my network and video background with cloud infrastructure and AI.
+            My focus is on combining my network and video background with cloud infrastructure and AI.</span>
+            <span lang="pt">Tenho as certificações AWS (Cloud Practitioner, AI Practitioner) e Microsoft Azure (Administrator Associate,
+            Fundamentals) e estou a preparar a AWS Solutions Architect – Associate. Pus isto em prática no
+            <a href="https://github.com/eduardooliveirak95/ledger-aws" target="_blank" rel="noopener">Ledger</a>, uma app serverless
+            de finanças pessoais que criei na AWS (Cognito, API Gateway, Lambda, DynamoDB) com Terraform e CI/CD no GitHub Actions.
+            O meu foco é juntar a minha experiência em redes e vídeo à infraestrutura cloud e à IA.</span>
           </p>
         </div>
       </section>
 
       <section class="block" aria-labelledby="experience-title">
-        <h2 id="experience-title" data-print="Professional experience">Experience</h2>
+        <h2 id="experience-title" data-print="Professional experience" data-print-pt="Experiência profissional"><span lang="en">Experience</span><span lang="pt">Experiência</span></h2>
         <div class="content">
           <ol class="timeline">
 
             <li class="job current">
               <div class="job-head">
                 <div>
-                  <h3>Telecommunications Engineer — TV &amp; HFC</h3>
-                  <p class="company">Nowo <span>· Portugal</span></p>
+                  <h3><span lang="en">Telecommunications Engineer — TV &amp; HFC</span><span lang="pt">Engenheiro de Telecomunicações — TV e HFC</span></h3>
+                  <p class="company">Nowo <span class="sub">· Portugal</span></p>
                 </div>
-                <span class="dates" data-start="2022-05">May 2022 – Present<span class="duration"></span></span>
+                <span class="dates" data-start="2022-05"><span lang="en">May 2022 – Present</span><span lang="pt">mai 2022 – presente</span><span class="duration"></span></span>
               </div>
               <ul class="points">
-                <li>Implement, integrate and maintain TV and radio channels across the network.</li>
-                <li>Run quality assurance for set-top box (STB) software and firmware: testing, validation and issue reporting.</li>
-                <li>Manage and optimize the video CDN built on Broadpeak solutions.</li>
-                <li>Operate and manage the HFC network on a Remote PHY architecture.</li>
-                <li>Work daily with Linux-based TV platforms for troubleshooting, monitoring and operational tasks.</li>
-                <li>Collaborate with multiple vendors and technologies in a multi-vendor environment.</li>
+                <li><span lang="en">Implement, integrate and maintain TV and radio channels across the network.</span><span lang="pt">Implementação, integração e manutenção dos canais de TV e rádio na rede.</span></li>
+                <li><span lang="en">Run quality assurance for set-top box (STB) software and firmware: testing, validation and issue reporting.</span><span lang="pt">QA do software e firmware das set-top boxes (STB): testes, validação e reporte de problemas.</span></li>
+                <li><span lang="en">Manage and optimize the video CDN built on Broadpeak solutions.</span><span lang="pt">Gestão e otimização da CDN de vídeo, assente em soluções Broadpeak.</span></li>
+                <li><span lang="en">Operate and manage the HFC network on a Remote PHY architecture.</span><span lang="pt">Operação e gestão da rede HFC numa arquitetura Remote PHY.</span></li>
+                <li><span lang="en">Work daily with Linux-based TV platforms for troubleshooting, monitoring and operational tasks.</span><span lang="pt">Trabalho diário com plataformas de TV em Linux: troubleshooting, monitorização e tarefas operacionais.</span></li>
+                <li><span lang="en">Collaborate with multiple vendors and technologies in a multi-vendor environment.</span><span lang="pt">Colaboração com vários fornecedores e tecnologias, num ambiente multi-fornecedor.</span></li>
               </ul>
               <div class="stack">
-                <span class="label">Technologies &amp; vendors</span>
+                <span class="label"><span lang="en">Technologies &amp; vendors</span><span lang="pt">Tecnologias e fornecedores</span></span>
                 <ul class="chips">
                   <li>Arista</li>
                   <li>Juniper</li>
@@ -804,26 +859,26 @@
             <li class="job">
               <div class="job-head">
                 <div>
-                  <h3>Junior Telecommunications Engineer</h3>
-                  <p class="company">Capgemini Engineering <span>· Nokia projects</span></p>
+                  <h3><span lang="en">Junior Telecommunications Engineer</span><span lang="pt">Engenheiro de Telecomunicações Júnior</span></h3>
+                  <p class="company">Capgemini Engineering <span class="sub">· <span lang="en">Nokia projects</span><span lang="pt">projetos Nokia</span></span></p>
                 </div>
-                <span class="dates" data-start="2021-02" data-end="2022-05">Feb 2021 – May 2022<span class="duration"></span></span>
+                <span class="dates" data-start="2021-02" data-end="2022-05"><span lang="en">Feb 2021 – May 2022</span><span lang="pt">fev 2021 – mai 2022</span><span class="duration"></span></span>
               </div>
 
               <div class="project">
-                <h4>NOS Portugal <span>· Radio network planning</span></h4>
+                <h4>NOS Portugal <span class="sub">· <span lang="en">Radio network planning</span><span lang="pt">Planeamento de rede rádio</span></span></h4>
                 <ul class="points">
-                  <li>Planned PCI/RSI, scrambling codes, BCCH, HSN and MAIO across 2G, 3G and 4G layers.</li>
-                  <li>Defined neighbor relations and optimized network parameters.</li>
-                  <li>Adjusted the live network to meet customer KPI targets.</li>
+                  <li><span lang="en">Planned PCI/RSI, scrambling codes, BCCH, HSN and MAIO across 2G, 3G and 4G layers.</span><span lang="pt">Planeamento de PCI/RSI, scrambling codes, BCCH, HSN e MAIO nas camadas 2G, 3G e 4G.</span></li>
+                  <li><span lang="en">Defined neighbor relations and optimized network parameters.</span><span lang="pt">Definição de relações de vizinhança e otimização de parâmetros da rede.</span></li>
+                  <li><span lang="en">Adjusted the live network to meet customer KPI targets.</span><span lang="pt">Ajustes na rede em produção para cumprir os objetivos de KPI do cliente.</span></li>
                 </ul>
               </div>
 
               <div class="project">
-                <h4>TTN Denmark <span>· Event operations</span></h4>
+                <h4><span lang="en">TTN Denmark</span><span lang="pt">TTN Dinamarca</span> <span class="sub">· <span lang="en">Event operations</span><span lang="pt">Operações para eventos</span></span></h4>
                 <ul class="points">
-                  <li>Created parameter-change and rollback plans for major events.</li>
-                  <li>Built and analyzed KPI reports before, during and after each event.</li>
+                  <li><span lang="en">Created parameter-change and rollback plans for major events.</span><span lang="pt">Planos de alteração de parâmetros e de rollback para grandes eventos.</span></li>
+                  <li><span lang="en">Built and analyzed KPI reports before, during and after each event.</span><span lang="pt">Relatórios e análise de KPI antes, durante e depois de cada evento.</span></li>
                 </ul>
               </div>
             </li>
@@ -833,9 +888,9 @@
       </section>
 
       <section class="block" aria-labelledby="certs-title">
-        <h2 id="certs-title">Certifications</h2>
+        <h2 id="certs-title"><span lang="en">Certifications</span><span lang="pt">Certificações</span></h2>
         <div class="content">
-          <!-- To link a card to its verification page (Microsoft Learn / Credly), wrap the <h3> text in <a href="..."> -->
+          <!-- To link a card to its verification page (Credly / Microsoft Learn), wrap the <h3> text in <a href="..."> -->
           <ul class="certs">
             <li class="cert aws">
               <div class="cert-top">
@@ -872,66 +927,66 @@
             <li class="cert aws upcoming">
               <svg class="upcoming-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
               <h3>AWS Certified Solutions Architect – Associate</h3>
-              <div class="cert-meta"><span class="status">In progress</span></div>
+              <div class="cert-meta"><span class="status"><span lang="en">In progress</span><span lang="pt">Em curso</span></span></div>
             </li>
           </ul>
         </div>
       </section>
 
       <section class="block" aria-labelledby="skills-title">
-        <h2 id="skills-title">Skills</h2>
+        <h2 id="skills-title"><span lang="en">Skills</span><span lang="pt">Competências</span></h2>
         <div class="content skill-groups">
           <div class="skill-group">
-            <h3>Professional skills</h3>
+            <h3><span lang="en">Professional skills</span><span lang="pt">Soft skills</span></h3>
             <ul class="chips">
-              <li>Problem solving</li>
-              <li>Root-cause analysis</li>
-              <li>Working under pressure</li>
-              <li>Collaboration</li>
-              <li>Continuous learning</li>
+              <li><span lang="en">Problem solving</span><span lang="pt">Resolução de problemas</span></li>
+              <li><span lang="en">Root-cause analysis</span><span lang="pt">Análise de causas</span></li>
+              <li><span lang="en">Working under pressure</span><span lang="pt">Trabalho sob pressão</span></li>
+              <li><span lang="en">Collaboration</span><span lang="pt">Colaboração</span></li>
+              <li><span lang="en">Continuous learning</span><span lang="pt">Aprendizagem contínua</span></li>
             </ul>
           </div>
           <div class="skill-group">
-            <h3>Video &amp; TV platforms</h3>
+            <h3><span lang="en">Video &amp; TV platforms</span><span lang="pt">Vídeo e TV</span></h3>
             <ul class="chips">
-              <li>TV &amp; radio channel integration</li>
-              <li>STB software QA</li>
-              <li>CDN operations</li>
-              <li>Video processing &amp; encoding</li>
+              <li><span lang="en">TV &amp; radio channel integration</span><span lang="pt">Integração de canais de TV e rádio</span></li>
+              <li><span lang="en">STB software QA</span><span lang="pt">QA de software de STB</span></li>
+              <li><span lang="en">CDN operations</span><span lang="pt">Operação de CDN</span></li>
+              <li><span lang="en">Video processing &amp; encoding</span><span lang="pt">Codificação de vídeo</span></li>
             </ul>
           </div>
           <div class="skill-group">
-            <h3>Fixed &amp; IP networks</h3>
+            <h3><span lang="en">Fixed &amp; IP networks</span><span lang="pt">Redes fixas e IP</span></h3>
             <ul class="chips">
               <li>HFC</li>
               <li>Remote PHY</li>
-              <li>IP networking</li>
-              <li>Multi-vendor operations</li>
+              <li><span lang="en">IP networking</span><span lang="pt">Redes IP</span></li>
+              <li><span lang="en">Multi-vendor operations</span><span lang="pt">Operação multi-fornecedor</span></li>
             </ul>
           </div>
           <div class="skill-group">
-            <h3>Mobile networks</h3>
+            <h3><span lang="en">Mobile networks</span><span lang="pt">Redes móveis</span></h3>
             <ul class="chips">
-              <li>2G / 3G / 4G planning</li>
-              <li>Parameter optimization</li>
-              <li>Neighbor planning</li>
-              <li>KPI analysis</li>
+              <li><span lang="en">2G / 3G / 4G planning</span><span lang="pt">Planeamento 2G / 3G / 4G</span></li>
+              <li><span lang="en">Parameter optimization</span><span lang="pt">Otimização de parâmetros</span></li>
+              <li><span lang="en">Neighbor planning</span><span lang="pt">Planeamento de vizinhanças</span></li>
+              <li><span lang="en">KPI analysis</span><span lang="pt">Análise de KPI</span></li>
             </ul>
           </div>
           <div class="skill-group">
-            <h3>Cloud &amp; AI</h3>
+            <h3><span lang="en">Cloud &amp; AI</span><span lang="pt">Cloud e IA</span></h3>
             <ul class="chips">
-              <li>Microsoft Azure administration</li>
+              <li><span lang="en">Microsoft Azure administration</span><span lang="pt">Administração de Microsoft Azure</span></li>
               <li>AWS</li>
-              <li>AI &amp; generative AI fundamentals</li>
+              <li><span lang="en">AI &amp; generative AI fundamentals</span><span lang="pt">Fundamentos de IA e IA generativa</span></li>
             </ul>
           </div>
           <div class="skill-group">
-            <h3>Systems &amp; scripting</h3>
+            <h3><span lang="en">Systems &amp; scripting</span><span lang="pt">Sistemas e scripting</span></h3>
             <ul class="chips">
               <li>Linux</li>
               <li>Python</li>
-              <li>Monitoring</li>
+              <li><span lang="en">Monitoring</span><span lang="pt">Monitorização</span></li>
               <li>Troubleshooting</li>
             </ul>
           </div>
@@ -939,37 +994,37 @@
       </section>
 
       <section class="block" aria-labelledby="education-title">
-        <h2 id="education-title">Education</h2>
+        <h2 id="education-title"><span lang="en">Education</span><span lang="pt">Formação</span></h2>
         <div class="content edu">
           <div class="edu-item">
             <div class="edu-head">
-              <h3><span class="print-only">Degree in </span>Electrical and Computer Engineering</h3>
+              <h3><span class="print-only"><span lang="en">Degree in </span><span lang="pt">Licenciatura em </span></span><span lang="en">Electrical and Computer Engineering</span><span lang="pt">Engenharia Eletrotécnica e de Computadores</span></h3>
               <span class="dates print-only">2017 – 2020</span>
             </div>
-            <p>Polytechnic Institute of Setúbal<span class="screen-only"> (IPS) · Portugal</span></p>
+            <p><span lang="en">Polytechnic Institute of Setúbal</span><span lang="pt">Instituto Politécnico de Setúbal</span><span class="screen-only"> (IPS) · Portugal</span></p>
           </div>
           <div class="edu-item print-only">
             <div class="edu-head">
-              <h3>Higher Technical Course in Networking and Systems</h3>
+              <h3><span lang="en">Higher Technical Course in Networking and Systems</span><span lang="pt">Curso Técnico Superior Profissional em Redes e Sistemas</span></h3>
               <span class="dates">2015 – 2017</span>
             </div>
-            <p>Polytechnic Institute of Setúbal</p>
+            <p><span lang="en">Polytechnic Institute of Setúbal</span><span lang="pt">Instituto Politécnico de Setúbal</span></p>
           </div>
         </div>
       </section>
 
       <!-- Only in the PDF -->
       <section class="block print-only" aria-labelledby="languages-title">
-        <h2 id="languages-title">Languages</h2>
+        <h2 id="languages-title"><span lang="en">Languages</span><span lang="pt">Línguas</span></h2>
         <div class="content">
-          <p><strong>Portuguese:</strong> Native | <strong>English:</strong> Fluent</p>
+          <p><span lang="en"><strong>Portuguese:</strong> Native | <strong>English:</strong> Fluent</span><span lang="pt"><strong>Português:</strong> Nativo | <strong>Inglês:</strong> Fluente</span></p>
         </div>
       </section>
 
       <section class="block" aria-labelledby="interests-title">
-        <h2 id="interests-title">Interests</h2>
+        <h2 id="interests-title"><span lang="en">Interests</span><span lang="pt">Interesses</span></h2>
         <div class="content">
-          <p>Outside work I stay active through sports and enjoy playing video games.</p>
+          <p><span lang="en">Outside work I stay active through sports and enjoy playing video games.</span><span lang="pt">Fora do trabalho, mantenho-me ativo com desporto e gosto de jogar videojogos.</span></p>
         </div>
       </section>
 
@@ -977,13 +1032,14 @@
 
     <footer class="foot">
       <span>© <span data-year>2026</span> Eduardo Oliveira</span>
-      <span class="updated">Last updated December 2026</span>
+      <span class="updated"><span lang="en">Last updated December 2026</span><span lang="pt">Última atualização: dezembro de 2026</span></span>
     </footer>
   </div>
 
   <script>
     (function () {
       var root = document.documentElement;
+      var now = new Date();
 
       // Theme toggle
       var themeBtn = document.getElementById("theme-btn");
@@ -997,13 +1053,33 @@
         try { localStorage.setItem("theme", next); } catch (e) {}
       });
 
-      // CV_Eduardo_Oliveira.pdf is generated from the print styles above; this gives Ctrl+P saves the same file name
-      var pageTitle = document.title;
-      window.addEventListener("beforeprint", function () { document.title = "CV_Eduardo_Oliveira"; });
-      window.addEventListener("afterprint", function () { document.title = pageTitle; });
+      // Language (EN / PT). The page has both texts; the CSS shows the one in <html lang>, set in <head> before first paint.
+      // Here: the texts that live in attributes, the page title, the PDF of each language and the durations.
+      var i18n = {
+        en: {
+          title: "Eduardo Oliveira | Telecommunications Engineer",
+          pdf: "CV_Eduardo_Oliveira.pdf",
+          pdfTitle: "Download this CV as a PDF",
+          theme: "Toggle dark mode",
+          photo: "Portrait of Eduardo Oliveira",
+          year: ["yr", "yrs"],
+          month: ["mo", "mos"]
+        },
+        pt: {
+          title: "Eduardo Oliveira | Engenheiro de Telecomunicações",
+          pdf: "CV_Eduardo_Oliveira_PT.pdf",
+          pdfTitle: "Descarregar este CV em PDF",
+          theme: "Alternar o modo escuro",
+          photo: "Fotografia de Eduardo Oliveira",
+          year: ["ano", "anos"],
+          month: ["mês", "meses"]
+        }
+      };
+      var pdfBtn = document.getElementById("pdf-btn");
+      var photo = document.querySelector(".avatar");
+      var langButtons = document.querySelectorAll("[data-set-lang]");
 
       // Durations and years of experience
-      var now = new Date();
       function parseMonth(value) {
         var parts = value.split("-");
         return { y: +parts[0], m: +parts[1] };
@@ -1011,23 +1087,61 @@
       function monthsBetween(start, end) {
         return (end.y - start.y) * 12 + (end.m - start.m) + 1;
       }
-      function plural(n, word) {
-        return n + " " + word + (n === 1 ? "" : "s");
+      function count(n, words) {
+        return n + " " + words[n === 1 ? 0 : 1];
       }
       var today = { y: now.getFullYear(), m: now.getMonth() + 1 };
 
-      document.querySelectorAll("[data-start]").forEach(function (el) {
-        var start = parseMonth(el.dataset.start);
-        var end = el.dataset.end ? parseMonth(el.dataset.end) : today;
-        var total = monthsBetween(start, end);
-        if (total < 1) return;
-        var years = Math.floor(total / 12);
-        var months = total % 12;
-        var text = [];
-        if (years) text.push(plural(years, "yr"));
-        if (months) text.push(plural(months, "mo"));
-        el.querySelector(".duration").textContent = text.join(" ");
+      function showDurations(t) {
+        document.querySelectorAll("[data-start]").forEach(function (el) {
+          var start = parseMonth(el.dataset.start);
+          var end = el.dataset.end ? parseMonth(el.dataset.end) : today;
+          var total = monthsBetween(start, end);
+          if (total < 1) return;
+          var years = Math.floor(total / 12);
+          var months = total % 12;
+          var text = [];
+          if (years) text.push(count(years, t.year));
+          if (months) text.push(count(months, t.month));
+          el.querySelector(".duration").textContent = text.join(" ");
+        });
+      }
+
+      function currentLang() {
+        return root.lang === "pt" ? "pt" : "en";
+      }
+      function applyLanguage(lang) {
+        var t = i18n[lang];
+        root.lang = lang;
+        document.title = t.title;
+        pdfBtn.href = t.pdf;
+        pdfBtn.download = t.pdf;
+        pdfBtn.title = t.pdfTitle;
+        themeBtn.setAttribute("aria-label", t.theme);
+        themeBtn.title = t.theme;
+        photo.alt = t.photo;
+        langButtons.forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.setLang === lang)); });
+        showDurations(t);
+      }
+      langButtons.forEach(function (b) {
+        b.addEventListener("click", function () {
+          var lang = b.dataset.setLang;
+          applyLanguage(lang);
+          try { localStorage.setItem("lang", lang); } catch (e) {}
+          // A link with ?lang= in it follows the choice, so reloading keeps this language
+          if (/[?&]lang=/.test(location.search) && window.history && history.replaceState) {
+            history.replaceState(null, "", location.pathname + location.search.replace(/([?&]lang=)[^&]*/, "$1" + lang) + location.hash);
+          }
+        });
       });
+      applyLanguage(currentLang());
+
+      // CV_Eduardo_Oliveira.pdf (EN) and CV_Eduardo_Oliveira_PT.pdf are generated from the print styles above, one per
+      // language; this gives Ctrl+P saves the same file names
+      window.addEventListener("beforeprint", function () {
+        document.title = currentLang() === "pt" ? "CV_Eduardo_Oliveira_PT" : "CV_Eduardo_Oliveira";
+      });
+      window.addEventListener("afterprint", function () { document.title = i18n[currentLang()].title; });
 
       var careerYears = Math.floor((monthsBetween({ y: 2021, m: 2 }, today) - 1) / 12);
       if (careerYears >= 1) {
